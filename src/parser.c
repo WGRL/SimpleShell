@@ -60,7 +60,7 @@ int parse(char input[INPUT_SIZE], command comm[COMM_PER_LINE]) {
     token = strtok(0, space);
   }
 
-  print_commands(comm, comm_idx);
+  // print_commands(comm, comm_idx);
 
   return 0;
 }

@@ -44,7 +44,7 @@ int main(void) {
     fgets(input, sizeof(input), stdin);
 
     input_len = strlen(input);
-    if (input_len > 1)
+    if (input_len >= 1)
       input[input_len - 1] = '\0';
 
     parse(input, comm);

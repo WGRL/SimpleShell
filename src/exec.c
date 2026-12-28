@@ -1,4 +1,5 @@
 #include "../include/exec.h"
+#include <errno.h>
 #include <unistd.h>
 
 int exec_cd(char *path) {
@@ -46,35 +47,22 @@ int exec_exit(bool *is_running) {
 }
 
 int exec_program(command comm) {
-  int uuid = fork();
-  if (uuid < 0) {
-    perror("couldnt fork\n");
-    return 1;
-  }
-
+  // free by terminating process
   char **argv = malloc((comm.args_num + 2) * sizeof(char *));
-  argv[0] = comm.comm;
-
-  for (int i = 0; i < comm.args_num; i++)
-    argv[i + 1] = comm.args[i];
-  argv[comm.args_num + 1] = NULL;
-
   if (!argv) {
     perror("malloc");
     return -1;
   }
 
-  if (uuid == 0) {
-    execvp(comm.comm, argv);
-    perror("execvp error\n"); // tu dochodzimy tylko przy błędzie
-    _exit(127);
-  }
-  free(argv);
-  int status;
-  if (waitpid(uuid, &status, 0) < 0) {
-    perror("waitpid");
-    return -1;
-  }
+  argv[0] = comm.comm;
+  for (int i = 0; i < comm.args_num; i++)
+    argv[i + 1] = comm.args[i];
+  argv[comm.args_num + 1] = NULL;
+
+  execvp(comm.comm, argv);
+  perror("execvp errorn");
+  _exit(127);
+
   return 0;
 }
 
@@ -97,31 +85,32 @@ int command_switch(command comm, variable vars[MAX_VARS], bool *is_running) {
   return 0;
 }
 
+void process_wait() {
+  int status;
+  pid_t done;
+  while ((done = wait(&status)) > 0 || (done == -1 && errno == EINTR)) {
+    if (done == -1)
+      continue;
+  }
+}
+
 int execute(command comm[COMM_PER_LINE], variable vars[MAX_VARS],
             bool *is_running) {
   int i = 0;
   int fd[2];
-  bool pipe_open = false;
 
-  while (comm[i].comm[0] != '\0') {
-
-    if (comm[i].pipe) {
-      if (pipe(fd) < 0) {
-        perror("pipe init error\n");
-        exit(1);
-      }
-
-      dup2(fd[1], STDOUT_FILENO);
-      close(fd[0]);
-      close(fd[1]);
-      pipe_open = true;
+  while (strcmp(comm[i].comm, "") != 0 && i < COMM_PER_LINE) {
+    int pid = fork();
+    if (pid < 0) {
+      perror("couldnt fork");
+      return 1;
     }
-    command_switch(comm[i], vars, is_running);
-    if (pipe_open && !comm[i].pipe) {
-      dup2(1, STDOUT_FILENO);
-    }
-
+    if (pid == 0)
+      command_switch(comm[i], vars, is_running);
     i++;
   }
+
+  process_wait();
+
   return 0;
 }
