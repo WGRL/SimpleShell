@@ -10,7 +10,8 @@ typedef struct {
   int args_num;
   char in_file[50];
   char out_file[50];
-  bool pipe;
+  bool pipe_in;
+  bool pipe_out;
 } command;
 
 typedef struct {

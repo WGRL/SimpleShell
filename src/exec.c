@@ -46,7 +46,7 @@ int exec_exit(bool *is_running) {
   return 0;
 }
 
-int exec_program(command comm) {
+int exec_program(command comm, int fd[2]) {
   // free by terminating process
   char **argv = malloc((comm.args_num + 2) * sizeof(char *));
   if (!argv) {
@@ -66,7 +66,35 @@ int exec_program(command comm) {
   return 0;
 }
 
-int command_switch(command comm, variable vars[MAX_VARS], bool *is_running) {
+void set_descriptors(command comm, int fd[2]) {
+  if (comm.pipe_in) {
+    dup2(fd[FD_IN], STDIN_FILENO);
+  }
+  if (comm.pipe_out) {
+    dup2(fd[FD_OUT], STDOUT_FILENO);
+  }
+  close(fd[0]);
+  close(fd[1]);
+
+  // file in/out overrides the pipe
+  if (strcmp(comm.in_file, "")) {
+    int fid = open(comm.in_file, O_RDONLY);
+    dup2(fid, STDIN_FILENO);
+    close(fid);
+  }
+
+  if (strcmp(comm.out_file, "")) {
+    int fid = open(comm.out_file, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    dup2(fid, STDOUT_FILENO);
+    close(fid);
+  }
+}
+
+int command_switch(command comm, variable vars[MAX_VARS], bool *is_running,
+                   int fd[2]) {
+
+  set_descriptors(comm, fd);
+
   if (strcmp(comm.comm, "cd") == 0) {
     exec_cd(comm.args[0]);
   } else if (strcmp(comm.comm, "pwd") == 0) {
@@ -79,7 +107,7 @@ int command_switch(command comm, variable vars[MAX_VARS], bool *is_running) {
   } else if (strcmp(comm.comm, "exit") == 0) {
     exec_exit(is_running);
   } else {
-    exec_program(comm);
+    exec_program(comm, fd);
   }
 
   return 0;
@@ -88,16 +116,19 @@ int command_switch(command comm, variable vars[MAX_VARS], bool *is_running) {
 void process_wait() {
   int status;
   pid_t done;
-  while ((done = wait(&status)) > 0 || (done == -1 && errno == EINTR)) {
-    if (done == -1)
-      continue;
-  }
+  while (wait(NULL) > 0) {
+  };
 }
 
 int execute(command comm[COMM_PER_LINE], variable vars[MAX_VARS],
             bool *is_running) {
   int i = 0;
   int fd[2];
+
+  if (pipe(fd)) {
+    perror("pipe err");
+    return 1;
+  }
 
   while (strcmp(comm[i].comm, "") != 0 && i < COMM_PER_LINE) {
     int pid = fork();
@@ -106,9 +137,12 @@ int execute(command comm[COMM_PER_LINE], variable vars[MAX_VARS],
       return 1;
     }
     if (pid == 0)
-      command_switch(comm[i], vars, is_running);
+      command_switch(comm[i], vars, is_running, fd);
     i++;
   }
+
+  close(fd[0]);
+  close(fd[1]);
 
   process_wait();
 

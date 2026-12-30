@@ -8,7 +8,8 @@ void print_commands(command *comm, int size) {
     }
     printf("in file : %s\n", comm[i].in_file);
     printf("out file : %s\n", comm[i].out_file);
-    printf("pipe : %d\n", comm[i].pipe);
+    printf("pipe in : %d\n", comm[i].pipe_in);
+    printf("pipe out : %d", comm[i].pipe_out);
   }
   printf("\n");
 }
@@ -23,10 +24,13 @@ int parse(char input[INPUT_SIZE], command comm[COMM_PER_LINE]) {
   char *space = " ";
   char *token = strtok(input, space);
   char *token2;
+  bool piping = false;
 
   while (token != NULL) {
     if (command_flag == 1) {
       command_flag = 0;
+      if (piping)
+        comm[comm_idx].pipe_in = true;
       snprintf(comm[comm_idx].comm, sizeof(comm[comm_idx].comm), "%s", token);
     } else if (token[0] == '<') {
       token = strtok(0, "<");
@@ -46,7 +50,8 @@ int parse(char input[INPUT_SIZE], command comm[COMM_PER_LINE]) {
       snprintf(comm[comm_idx].out_file, sizeof(comm[comm_idx].out_file), "%s",
                token);
     } else if (token[0] == '|') {
-      comm[comm_idx].pipe = 1;
+      comm[comm_idx].pipe_out = true;
+      piping = true;
       comm_idx++;
       comm[comm_idx].args_num = 0;
       command_flag = 1;
