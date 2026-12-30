@@ -33,7 +33,7 @@ int parse(char input[INPUT_SIZE], command comm[COMM_PER_LINE]) {
         comm[comm_idx].pipe_in = true;
       snprintf(comm[comm_idx].comm, sizeof(comm[comm_idx].comm), "%s", token);
     } else if (token[0] == '<') {
-      token = strtok(0, "<");
+      token = strtok(0, space);
       if (token == NULL) {
         printf("cant find file after <\n");
         return 1;
@@ -42,7 +42,7 @@ int parse(char input[INPUT_SIZE], command comm[COMM_PER_LINE]) {
       snprintf(comm[comm_idx].in_file, sizeof(comm[comm_idx].in_file), "%s",
                token);
     } else if (token[0] == '>') {
-      token = strtok(0, ">");
+      token = strtok(0, space);
       if (token == NULL) {
         printf("cant find file after >\n");
         return 1;
