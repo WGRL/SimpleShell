@@ -1,19 +1,12 @@
 #include "include/exec.h"
 #include "include/macros.h"
 #include "include/parser.h"
+#include "include/signal_action.h"
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
-
-bool is_running = 1;
-variable vars[MAX_VARS];
-
-int init_dir() {
-  memset(vars, 0, sizeof(vars));
-  return 0;
-}
 
 void get_short_dir(char dir[PATH_LEN]) {
   char dir_cpy[PATH_LEN];
@@ -29,16 +22,27 @@ void get_short_dir(char dir[PATH_LEN]) {
   strcpy(dir, dir_short);
 }
 
+void set_signals() {
+  signal(SIGTSTP, sig_stop);
+  signal(SIGINT, sig_int);
+  signal(SIGCONT, sig_cont);
+}
+
 int main(void) {
+  set_signals();
+
+  bool is_running = 1;
+  variable vars[MAX_VARS];
+
   char input[INPUT_SIZE];
   char dir_short[PATH_LEN];
+  size_t input_len;
 
   command comm[COMM_PER_LINE];
+  memset(vars, 0, sizeof(vars));
 
-  init_dir();
-
-  size_t input_len;
   while (is_running) {
+    printf("%d", is_running);
     get_short_dir(dir_short);
     printf("%s> ", dir_short);
     fgets(input, sizeof(input), stdin);

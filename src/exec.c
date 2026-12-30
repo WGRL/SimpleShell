@@ -1,5 +1,6 @@
 #include "../include/exec.h"
 #include <errno.h>
+#include <stdlib.h>
 #include <unistd.h>
 
 int exec_cd(char *path) {
@@ -43,6 +44,7 @@ int exec_get(char *name, variable vars[MAX_VARS]) {
 }
 int exec_exit(bool *is_running) {
   *is_running = false;
+  exit(0);
   return 0;
 }
 
@@ -117,6 +119,10 @@ void process_wait() {
   int status;
   pid_t done;
   while (wait(NULL) > 0) {
+    if (int_flag) {
+      int_flag = 0;
+      break;
+    }
   };
 }
 

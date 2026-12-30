@@ -2,6 +2,7 @@
 #define EXEC_H
 
 #include "macros.h"
+#include "signal_action.h"
 #include "types.h"
 #include <fcntl.h>
 #include <stdbool.h>
